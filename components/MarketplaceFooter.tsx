@@ -16,9 +16,12 @@ export default function MarketplaceFooter() {
         <Grid container spacing={{ xs: 4, md: 8 }}>
           <Grid item xs={12} md={6}>
             <NextLink href="/" aria-label="Cloudfund home" style={{ textDecoration: "none" }}>
-              <Typography component="span" sx={{ color: "#27323a", fontSize: 30, fontWeight: 400, lineHeight: 1 }}>
-                Cloudfund
-              </Typography>
+              <Box
+                component="img"
+                src="/cloudfund.png"
+                alt="Cloudfund — Buy, Sell, We Deliver"
+                sx={{ display: "block", width: { xs: 180, sm: 220 }, height: "auto" }}
+              />
             </NextLink>
             <Typography variant="body2" sx={{ maxWidth: 500, mt: 2, color: "#687479", lineHeight: 1.8 }}>
               Discover products from independent shops, place orders in one marketplace, and follow your order online.

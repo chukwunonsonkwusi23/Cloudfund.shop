@@ -110,9 +110,12 @@ function Header({ watchScroll }: Props) {
                 alignItems={"center"}
               >
                 <Link href="/" className={styles.brand} aria-label="Cloudfund home">
-                  <Box component="span" sx={{ color: "#27323a", fontSize: 30, fontWeight: 400, lineHeight: 1, letterSpacing: 0 }}>
-                    Cloudfund
-                  </Box>
+                  <Box
+                    component="img"
+                    src="/cloudfund.png"
+                    alt="Cloudfund — Buy, Sell, We Deliver"
+                    className={styles.brandLogo}
+                  />
                 </Link>
                 <SwipeableDrawer
                   anchor={"top"}

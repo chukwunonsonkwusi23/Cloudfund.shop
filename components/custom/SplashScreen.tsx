@@ -15,7 +15,7 @@ function Splashscreen({ children }: any) {
       sx={{
         height: "100vh",
         width: "100vw",
-        background: "#203c35",
+        background: "#fff",
         display: "flex",
         alignItems: "center",
         flexDirection: "column",

@@ -30,9 +30,9 @@
 }
 .brandLogo {
   display: block;
-  width: 100%;
+  width: 150px;
   height: auto;
-  max-height: 42px;
+  max-height: 58px;
   object-fit: contain;
 }
 .nav {
