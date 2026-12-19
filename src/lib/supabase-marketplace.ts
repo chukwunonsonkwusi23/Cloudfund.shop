@@ -402,6 +402,17 @@ export async function getAllProducts() {
   return (data ?? []).map((product) => toProduct(product as ProductRow));
 }
 
+export async function getMarketplaceProduct(productId: string) {
+  const { data, error } = await getSupabaseClient()
+    .from("products")
+    .select("*")
+    .eq("id", productId)
+    .eq("vendor_status", "approved")
+    .maybeSingle();
+  if (error) throw error;
+  return data ? toProduct(data as ProductRow) : null;
+}
+
 export async function getAllProductsForAdmin() {
   return getAllProducts();
 }

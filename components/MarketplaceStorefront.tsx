@@ -59,6 +59,9 @@ const currency = new Intl.NumberFormat("en-NG", {
   currency: "NGN",
 });
 
+const productDetailsHref = (productId: string) =>
+  `/marketplace/products/${encodeURIComponent(productId)}`;
+
 const HERO_CATEGORY_IMAGES = [
   { src: "/Categories/electronics.jpg", label: "Electronics" },
   { src: "/Categories/women clothing.jpg", label: "Fashion" },
@@ -937,20 +940,27 @@ export default function MarketplaceStorefront() {
                     }}
                   >
                     <Box sx={{ position: "relative", overflow: "hidden", aspectRatio: "1 / 1", backgroundColor: "#f0f3f6" }}>
-                      {product.image ? (
-                        <Box
-                          component="img"
-                          src={product.image}
-                          alt={product.name}
-                          loading="lazy"
-                          decoding="async"
-                          sx={{ width: "100%", height: "100%", p: 1.25, objectFit: "contain", background: "#f0f3f6" }}
-                        />
-                      ) : (
-                        <Box sx={{ width: "100%", height: "100%", background: "#e8edf2", display: "grid", placeItems: "center" }}>
-                          <StorefrontOutlinedIcon sx={{ fontSize: 44, color: "#8a9aaa" }} />
-                        </Box>
-                      )}
+                      <Box
+                        component={Link}
+                        href={productDetailsHref(product.id)}
+                        aria-label={`View ${product.name} details`}
+                        sx={{ display: "block", width: "100%", height: "100%" }}
+                      >
+                        {product.image ? (
+                          <Box
+                            component="img"
+                            src={product.image}
+                            alt={product.name}
+                            loading="lazy"
+                            decoding="async"
+                            sx={{ width: "100%", height: "100%", p: 1.25, objectFit: "contain", background: "#f0f3f6" }}
+                          />
+                        ) : (
+                          <Box sx={{ width: "100%", height: "100%", background: "#e8edf2", display: "grid", placeItems: "center" }}>
+                            <StorefrontOutlinedIcon sx={{ fontSize: 44, color: "#8a9aaa" }} />
+                          </Box>
+                        )}
+                      </Box>
                       <IconButton
                         aria-label={likedProducts.includes(product.id) ? `Unlike ${product.name}` : `Like ${product.name}`}
                         aria-pressed={likedProducts.includes(product.id)}
@@ -984,7 +994,22 @@ export default function MarketplaceStorefront() {
                           {currency.format(product.price)}
                         </Typography>
                       </Stack>
-                      <Typography component="h3" variant="subtitle1" sx={{ color: "var(--color)", fontWeight: 700, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                      <Typography
+                        component={Link}
+                        href={productDetailsHref(product.id)}
+                        variant="subtitle1"
+                        sx={{
+                          color: "var(--color)",
+                          fontWeight: 700,
+                          lineHeight: 1.25,
+                          display: "-webkit-box",
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: "vertical",
+                          overflow: "hidden",
+                          textDecoration: "none",
+                          "&:hover": { textDecoration: "underline" },
+                        }}
+                      >
                         {product.name}
                       </Typography>
                       <Typography variant="caption" sx={{ color: "var(--grey)", lineHeight: 1.35 }}>
