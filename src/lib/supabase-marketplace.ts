@@ -236,6 +236,39 @@ export async function loginMarketplaceAdmin(email: string, password: string) {
   }
 }
 
+export async function sendPasswordRecoveryEmail(
+  email: string,
+  accountType: "vendor" | "admin"
+) {
+  const client = getSupabaseClient();
+  const redirectTo = `${window.location.origin}/${accountType}/reset-password`;
+  const { error } = await client.auth.resetPasswordForEmail(
+    email.trim().toLowerCase(),
+    { redirectTo }
+  );
+  if (error) throw error;
+}
+
+export async function verifyPasswordRecoveryAccount(
+  accountType: "vendor" | "admin"
+) {
+  const client = getSupabaseClient();
+  const { data, error } = await client.auth.getUser();
+  if (error) throw error;
+  if (!data.user) throw new Error("This password reset link is invalid or has expired.");
+
+  if (accountType === "admin") {
+    if (!(await isMarketplaceAdmin(data.user.id))) {
+      throw new Error("This account does not have marketplace owner access.");
+    }
+    return;
+  }
+
+  if (!(await getVendorProfile(data.user.id))) {
+    throw new Error("This account is not registered as a vendor.");
+  }
+}
+
 export function subscribeToVendorSession(
   onChange: (vendor: MarketVendor | null, error?: string) => void
 ) {

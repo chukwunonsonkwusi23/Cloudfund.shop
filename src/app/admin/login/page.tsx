@@ -11,6 +11,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import MainLayouts from "../../../../layouts/MainLayouts";
@@ -73,6 +74,13 @@ export default function AdminLoginPage() {
                       onChange={(event) => setPassword(event.target.value)}
                       fullWidth
                     />
+                    <Button
+                      component={Link}
+                      href="/admin/forgot-password"
+                      sx={{ alignSelf: "flex-start", color: "var(--primary-strong)" }}
+                    >
+                      Forgot password?
+                    </Button>
                     <Button
                       type="submit"
                       disabled={submitting}

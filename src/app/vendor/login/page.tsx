@@ -77,6 +77,13 @@ export default function VendorLoginPage() {
                       required
                       fullWidth
                     />
+                    <Button
+                      component={Link}
+                      href="/vendor/forgot-password"
+                      sx={{ alignSelf: "flex-start", color: "var(--primary-strong)" }}
+                    >
+                      Forgot password?
+                    </Button>
                     <Button type="submit" disabled={submitting} variant="contained" sx={{ background: "var(--primary-strong)", color: "#fff", py: 1.5, borderRadius: 2, "&:hover": { background: "#006b53" } }}>
                       {submitting ? "Signing in..." : "Login"}
                     </Button>

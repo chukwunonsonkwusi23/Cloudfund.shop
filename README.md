@@ -40,7 +40,7 @@ The marketplace uses Supabase Auth, PostgreSQL, and Storage.
 	```
 
 	These browser keys are intended to be public; access is restricted by database and Storage RLS. Never put a `service_role` key in a `NEXT_PUBLIC_` variable or client code.
-5. In **Authentication → URL Configuration**, set the local Site URL to `http://localhost:3000` and allow that URL for email confirmation redirects. Enable email/password sign-in.
+5. In **Authentication → URL Configuration**, set the Site URL and allow redirect URLs for your local and deployed app, including `/vendor/reset-password` and `/admin/reset-password`. Enable email/password sign-in. These allow-listed URLs are required for password recovery emails to return to the correct login flow.
 6. Create your owner account through Supabase Auth, then find its user UUID in **Authentication → Users**. In SQL Editor, replace the placeholder UUID and run:
 
 	```sql
