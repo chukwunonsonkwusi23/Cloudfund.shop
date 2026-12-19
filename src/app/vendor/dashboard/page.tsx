@@ -1,5 +1,6 @@
 "use client";
 
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import {
   Alert,
   Box,
@@ -8,6 +9,11 @@ import {
   CardContent,
   CircularProgress,
   Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Grid,
   MenuItem,
   Stack,
@@ -21,6 +27,7 @@ import { MARKETPLACE_CATEGORIES } from "@/lib/marketplace-categories";
 import {
   getProductImageValidationError,
   addProductToVendor,
+  deleteMarketplaceProduct,
   getVendorActivities,
   getVendorProducts,
   logoutVendor,
@@ -44,6 +51,10 @@ export default function VendorDashboardPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [productToDelete, setProductToDelete] = useState<MarketProduct | null>(null);
+  const [deletingProductId, setDeletingProductId] = useState<string | null>(null);
+  const [productError, setProductError] = useState("");
+  const [productNotice, setProductNotice] = useState("");
   const [form, setForm] = useState({
     name: "",
     category: "",
@@ -121,6 +132,34 @@ export default function VendorDashboardPage() {
       return;
     }
     setImageFile(file);
+  };
+
+  const handleDeleteProduct = async () => {
+    if (!vendor || !productToDelete) return;
+
+    setProductError("");
+    setProductNotice("");
+    setDeletingProductId(productToDelete.id);
+
+    try {
+      const deleted = await deleteMarketplaceProduct(productToDelete.id);
+      setProducts((current) =>
+        current.filter((product) => product.id !== productToDelete.id)
+      );
+      setProductNotice(
+        deleted.imageCleanupWarning ??
+          `${productToDelete.name} was deleted from your products.`
+      );
+      setProductToDelete(null);
+    } catch (deleteError) {
+      setProductError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "Unable to delete this product."
+      );
+    } finally {
+      setDeletingProductId(null);
+    }
   };
 
   const handleLogout = async () => {
@@ -250,20 +289,38 @@ export default function VendorDashboardPage() {
               <Card sx={{ borderRadius: 2.5, boxShadow: "0 8px 26px rgba(16,42,67,.06)", border: "1px solid var(--border)" }}>
                 <CardContent sx={{ p: { xs: 2.5, md: 3 } }}>
                   <Typography component="h2" variant="h5" sx={{ mb: 2.5, color: "var(--navy)", fontWeight: 750 }}>Your products</Typography>
+                  {productError ? <Alert severity="error" sx={{ mb: 2 }}>{productError}</Alert> : null}
+                  {productNotice ? <Alert severity={productNotice.startsWith("Product deleted, but") ? "warning" : "success"} sx={{ mb: 2 }}>{productNotice}</Alert> : null}
                   <Stack spacing={2}>
                     {products.length === 0 ? (
                       <Alert severity="info">You have not published any products yet.</Alert>
                     ) : (
                       products.map((product) => (
                         <Box key={product.id} sx={{ p: { xs: 2, sm: 2.5 }, border: "1px solid var(--border)", borderRadius: 2, background: "var(--surface)" }}>
-                          <Stack direction="row" justifyContent="space-between" spacing={2}>
+                          <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={2}>
                             <Box>
                               <Typography variant="h6" sx={{ color: "var(--navy)", fontWeight: 750 }}>{product.name}</Typography>
                               <Typography variant="body2" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>{product.category}</Typography>
                             </Box>
-                            <Typography variant="h6" sx={{ color: "var(--navy)", fontWeight: 750, whiteSpace: "nowrap" }}>
-                              {currencyFormatter(product.price, { currency: "NGN" })}
-                            </Typography>
+                            <Stack direction={{ xs: "row", sm: "column" }} alignItems={{ xs: "center", sm: "flex-end" }} justifyContent="space-between" spacing={1}>
+                              <Typography variant="h6" sx={{ color: "var(--navy)", fontWeight: 750, whiteSpace: "nowrap" }}>
+                                {currencyFormatter(product.price, { currency: "NGN" })}
+                              </Typography>
+                              <Button
+                                size="small"
+                                color="error"
+                                startIcon={<DeleteOutlineIcon />}
+                                onClick={() => {
+                                  setProductError("");
+                                  setProductNotice("");
+                                  setProductToDelete(product);
+                                }}
+                                disabled={deletingProductId !== null}
+                                aria-label={`Delete ${product.name}`}
+                              >
+                                Delete product
+                              </Button>
+                            </Stack>
                           </Stack>
                           <Typography variant="body2" sx={{ display: "block", mt: 1.5, color: "var(--color)" }}>{product.description}</Typography>
                           <Typography variant="caption" sx={{ display: "block", mt: 1, color: "var(--grey)" }}>Stock: {product.stock}</Typography>
@@ -298,6 +355,40 @@ export default function VendorDashboardPage() {
               </CardContent>
             </Card>
           </Box>
+
+          <Dialog
+            open={Boolean(productToDelete)}
+            onClose={() => {
+              if (!deletingProductId) setProductToDelete(null);
+            }}
+            aria-labelledby="delete-product-title"
+          >
+            <DialogTitle id="delete-product-title">Delete this product?</DialogTitle>
+            <DialogContent>
+              <DialogContentText>
+                {productToDelete
+                  ? `“${productToDelete.name}” will be removed from your shop. This action cannot be undone.`
+                  : ""}
+              </DialogContentText>
+              {productError ? <Alert severity="error" sx={{ mt: 2 }}>{productError}</Alert> : null}
+            </DialogContent>
+            <DialogActions sx={{ px: 3, pb: 2 }}>
+              <Button
+                onClick={() => setProductToDelete(null)}
+                disabled={deletingProductId !== null}
+              >
+                Cancel
+              </Button>
+              <Button
+                color="error"
+                variant="contained"
+                onClick={handleDeleteProduct}
+                disabled={deletingProductId !== null}
+              >
+                {deletingProductId ? "Deleting..." : "Delete product"}
+              </Button>
+            </DialogActions>
+          </Dialog>
         </Container>
       </Box>
     </MainLayouts>

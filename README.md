@@ -50,7 +50,8 @@ The marketplace uses Supabase Auth, PostgreSQL, and Storage.
 	```
 
 	The owner uses `/admin/login`; vendors use `/vendor/login`. The marketplace admin table is not writable through the public client, so only an SQL Editor/database administrator can grant owner access.
-7. Restart the development server after creating `.env.local`. Register a vendor, sign in as the owner at `/admin/login`, approve the vendor at `/admin/monitoring`, and then upload a product photo from the vendor dashboard.
+7. For an existing Supabase project, run `supabase/product-deletion.sql` in the SQL Editor to apply the product deletion policy. Vendors can delete only their own products from `/vendor/dashboard`; marketplace owners can delete any product from `/admin/products`, linked from `/admin/monitoring`.
+8. Restart the development server after creating `.env.local`. Register a vendor, sign in as the owner at `/admin/login`, approve the vendor at `/admin/monitoring`, and then upload a product photo from the vendor dashboard.
 
 Supabase's Free plan currently includes 1 GB of file storage and 5 GB of egress. Free projects may pause after a week of inactivity; review [Supabase pricing](https://supabase.com/pricing) for current limits. The Firebase Auth/Realtime Database data used by the older legacy pages is not automatically migrated to Supabase.
 

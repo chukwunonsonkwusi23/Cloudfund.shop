@@ -152,6 +152,9 @@ export default function MonitoringDashboardPage() {
             {authorized ? <Button component={Link} href="/admin/orders" variant="contained" sx={{ alignSelf: "flex-start", background: "#203c35", "&:hover": { background: "#172e28" } }}>
               Manage order tracking
             </Button> : null}
+            {authorized ? <Button component={Link} href="/admin/products" variant="outlined" sx={{ alignSelf: "flex-start", borderColor: "#203c35", color: "#203c35" }}>
+              Manage marketplace products
+            </Button> : null}
             {authorized ? <Button component={Link} href="/admin/commissions" variant="outlined" sx={{ alignSelf: "flex-start", borderColor: "#203c35", color: "#203c35" }}>
               View marketplace commissions
             </Button> : null}

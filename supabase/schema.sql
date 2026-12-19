@@ -152,11 +152,7 @@ create policy "Vendors and admins delete products"
   on public.products for delete to authenticated
   using (
     public.is_marketplace_admin()
-    or (vendor_id = auth.uid() and exists (
-      select 1 from public.profiles
-      where profiles.id = auth.uid()
-        and profiles.status = 'approved'
-    ))
+    or vendor_id = auth.uid()
   );
 
 drop policy if exists "Vendors and admins read activity" on public.activity_logs;

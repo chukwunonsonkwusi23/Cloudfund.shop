@@ -416,6 +416,62 @@ export async function getVendorProducts(vendorId: string) {
   return (data ?? []).map((product) => toProduct(product as ProductRow));
 }
 
+export async function deleteMarketplaceProduct(
+  productId: string
+): Promise<{ imageCleanupWarning?: string }> {
+  const client = getSupabaseClient();
+  const { data: authData, error: authError } = await client.auth.getUser();
+  if (authError) throw authError;
+  if (!authData.user) {
+    throw new Error("Sign in before deleting products.");
+  }
+  const isAdmin = await isMarketplaceAdmin(authData.user.id);
+
+  const visibleProductQuery = client
+    .from("products")
+    .select("image_path, vendor_id")
+    .eq("id", productId);
+  const { data: authorizedProduct, error: authorizedProductError } = isAdmin
+    ? await visibleProductQuery.maybeSingle()
+    : await visibleProductQuery.eq("vendor_id", authData.user.id).maybeSingle();
+  if (authorizedProductError) throw authorizedProductError;
+  if (!authorizedProduct) {
+    throw new Error("This product was not found in your account.");
+  }
+
+  const imagePath = authorizedProduct.image_path;
+  if (imagePath && !imagePath.startsWith(`${authorizedProduct.vendor_id}/`)) {
+    throw new Error("The product image is not in its vendor's storage folder.");
+  }
+
+  let deleteQuery = client
+    .from("products")
+    .delete()
+    .eq("id", productId);
+  if (!isAdmin) deleteQuery = deleteQuery.eq("vendor_id", authData.user.id);
+  const { data: deletedProduct, error: deleteError } = await deleteQuery
+    .select("id")
+    .maybeSingle();
+  if (deleteError) throw deleteError;
+  if (!deletedProduct) {
+    throw new Error("You do not have permission to delete this product.");
+  }
+
+  if (!imagePath) return {};
+
+  const { error: imageError } = await client
+    .storage
+    .from(PRODUCT_IMAGE_BUCKET)
+    .remove([imagePath]);
+  if (imageError) {
+    return {
+      imageCleanupWarning: `Product deleted, but its image could not be removed: ${imageError.message}`,
+    };
+  }
+
+  return {};
+}
+
 export async function addProductToVendor(
   vendor: MarketVendor,
   input: ProductInput
