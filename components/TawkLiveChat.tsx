@@ -29,7 +29,7 @@ export default function TawkLiveChat({ propertyId, widgetId }: TawkLiveChatProps
     window.Tawk_API = window.Tawk_API || {};
     window.Tawk_API.customStyle = {
       visibility: {
-        desktop: { position: "br", xOffset: 24, yOffset: 24 },
+        desktop: { position: "br", xOffset: 24, yOffset: 100 },
         mobile: { position: "br", xOffset: 24, yOffset: 100 },
       },
     };
