@@ -1,122 +1,55 @@
-"use client";
-import { Grid, Typography } from "@mui/material";
-import { useIsMobile } from "../../../hooks/useIsMobile";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import { Box, Button, Container, Grid, Typography } from "@mui/material";
+import Link from "next/link";
 import MainLayouts from "../../../layouts/MainLayouts";
 
-function Page() {
-  const mobile = useIsMobile();
+export default function AboutPage() {
   return (
     <MainLayouts>
-      <div
-        className="innersection"
-        style={{
-          marginTop: 180,
-        }}
-      >
-        <header
-          style={{
-            // background: "#f7f7f7",
-            // minHeight: "60vh",
-            padding: mobile ? "50px 15px" : "50px 30px",
-            marginBottom: 30,
-          }}
-        >
-          <Grid container spacing={4}>
-            <Grid item md={7} sm={12} xs={12}>
-              <div
-                style={{
-                  background: "#873E36",
-                  padding: "5px 15px",
-                  width: 90,
-                  color: "#fff",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  marginBottom: 15,
-                }}
-              >
-                {" "}
-                <Typography fontWeight={600}>ABOUT</Typography>
-              </div>
+      <Box sx={{ minHeight: "70vh", py: { xs: 6, md: 10 }, backgroundColor: "var(--background)" }}>
+        <Container maxWidth="lg">
+          <Box sx={{ maxWidth: 760, mb: { xs: 4, md: 6 } }}>
+            <Typography component="p" variant="overline" sx={{ color: "var(--primary-strong)", fontWeight: 750, letterSpacing: 1.4 }}>
+              About Cloudfund.Shop
+            </Typography>
+            <Typography component="h1" sx={{ mt: 1, color: "var(--navy)", fontSize: { xs: 36, md: 52 }, lineHeight: 1.1, fontWeight: 800, letterSpacing: "-.03em" }}>
+              A marketplace for independent shops.
+            </Typography>
+            <Typography sx={{ mt: 2, color: "var(--grey)", fontSize: { xs: 16, md: 18 }, lineHeight: 1.75 }}>
+              Cloudfund.Shop brings product listings from approved independent vendors together, so customers can explore different shops and place marketplace orders in one place.
+            </Typography>
+          </Box>
 
-              <Typography variant="h4" fontWeight={600}>
-                {
-                  "Welcome to AuntyChy's Kitchen: Authentic Nigerian Cuisine Delivered to your doorstep"
-                }
-              </Typography>
-              <Typography
-                variant="h6"
-                style={{
-                  color: "#000",
-                }}
-                fontWeight={500}
-                mt={2}
-              >
-                {
-                  "At AuntyChy's Kitchen, we bring the vibrant flavors of Nigerian Cuisine, Crafted from traditional recipes, right to your home. Immerse yourself in rich tastes,textures, and aromas made with fresh,locally sourced ingredients and assorted spices from the Motherland."
-                }
-              </Typography>
+          <Grid container spacing={2.5}>
+            <Grid item xs={12} md={6}>
+              <Box component="section" sx={{ height: "100%", p: { xs: 2.5, md: 3.5 }, border: "1px solid var(--border)", borderRadius: 3, backgroundColor: "var(--surface)" }}>
+                <Typography component="h2" sx={{ color: "var(--navy)", fontSize: 22, fontWeight: 750 }}>
+                  For shoppers
+                </Typography>
+                <Typography sx={{ mt: 1, color: "var(--grey)", lineHeight: 1.75 }}>
+                  Browse products by category, compare listings, add items to your bag, and complete payment through Paystack. After payment, use your order reference and checkout email to see available tracking updates.
+                </Typography>
+                <Button component={Link} href="/marketplace" endIcon={<ArrowForwardIcon />} sx={{ mt: 2, color: "var(--primary-strong)", fontWeight: 700 }}>
+                  Browse the marketplace
+                </Button>
+              </Box>
             </Grid>
-            <Grid item md={5} sm={12} xs={12}>
-              <img
-                src="/images/Author.png"
-                style={{
-                  width: "100%",
-                }}
-              />
+            <Grid item xs={12} md={6}>
+              <Box component="section" sx={{ height: "100%", p: { xs: 2.5, md: 3.5 }, border: "1px solid var(--border)", borderRadius: 3, backgroundColor: "var(--surface)" }}>
+                <Typography component="h2" sx={{ color: "var(--navy)", fontSize: 22, fontWeight: 750 }}>
+                  For independent vendors
+                </Typography>
+                <Typography sx={{ mt: 1, color: "var(--grey)", lineHeight: 1.75 }}>
+                  Vendors can apply for an account and, after approval, publish products and manage their catalog from the vendor dashboard.
+                </Typography>
+                <Button component={Link} href="/vendor/register" endIcon={<ArrowForwardIcon />} sx={{ mt: 2, color: "var(--primary-strong)", fontWeight: 700 }}>
+                  Apply to sell
+                </Button>
+              </Box>
             </Grid>
           </Grid>
-        </header>
-        <div
-          style={{
-            marginBottom: 30,
-          }}
-        >
-          {/* <Grid container spacing={4}>
-            {[
-              "/images/Vegetable And Semo.jpg",
-              "/images/Wings Suya.jpg",
-              "images/Bitterleaf soup.jpeg",
-            ]?.map((cur, i) => (
-              <Grid item md={4} sm={12} xs={12} key={i}>
-                <img
-                  src={cur}
-                  alt="product"
-                  style={{
-                    height: "320px",
-                    width: "100%",
-                    objectFit: "cover",
-                  }}
-                />
-              </Grid>
-            ))}
-          </Grid> */}
-        </div>
-        <div>
-          <Typography mb={2} variant="h4" fontWeight={700}>
-            {"About the Author & Founder, AuntyChy's Kitchen"}
-          </Typography>
-          <Typography mb={3} lineHeight={1.8} fontWeight={500}>
-            At AuntyChy’s Kitchen, we believe that food is more than just
-            sustenance—
-            {
-              "It's a celebration of culture, tradition, and togetherness. Our kitchen is inspired by the rich culinary heritage passed down through generations, bringing you authentic and delicious dishes that capture the essence of home-cooked comfort. Founded with a passion for sharing cherished family recipes and creating memorable dining experiences, AuntyChy’s Kitchen offers a diverse menu that features time-honored favorites and inventive new creations. Every meal is crafted with the finest ingredients and a touch of love, ensuring that each bite is a delightful journey through flavors. Whether you’re enjoying a hearty meal with loved ones or indulging in a solo treat, our commitment to quality and hospitality shines through in every dish we serve. At AuntyChy’s Kitchen, we’re not just feeding you; we’re inviting you to be part of our extended family. Join us and experience the warmth and joy that come from our kitchen to your table. Welcome home!"
-            }
-          </Typography>
-
-          <Typography mb={2} variant="h4" fontWeight={700}>
-            Contact
-          </Typography>
-          <Typography mb={20}>
-            Any other enquiries and any order request, please send me an Email
-            to <a href="">chysellsusa@gmail.com</a> You can also follow me on{" "}
-            <a href="">Facebook</a>,<a href=""> Instagram@auntychys_kitchen</a>,{" "}
-            <a href=""> X@AuntyChysKitchn</a>, <a href=""></a>,and
-            <a href=""> Youtube!</a>
-          </Typography>
-        </div>
-      </div>
+        </Container>
+      </Box>
     </MainLayouts>
   );
 }
-export default Page;

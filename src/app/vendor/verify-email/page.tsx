@@ -70,9 +70,9 @@ export default function VendorEmailVerificationPage() {
 
   return (
     <MainLayouts>
-      <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "linear-gradient(135deg, #f7f8f5 0%, #edf1e9 100%)", px: 2, py: 8 }}>
+      <Box sx={{ minHeight: "70vh", display: "grid", placeItems: "center", backgroundColor: "var(--background)", px: 2, py: { xs: 5, md: 8 } }}>
         <Container maxWidth="sm">
-          <Card sx={{ borderRadius: 4, boxShadow: "0 25px 70px rgba(0, 0, 0, 0.08)" }}>
+          <Card sx={{ border: "1px solid var(--border)", borderRadius: 3, backgroundColor: "var(--surface)", boxShadow: "0 16px 40px rgba(16,42,67,.08)" }}>
             <CardContent sx={{ p: { xs: 3, md: 5 } }}>
               <Stack spacing={3} alignItems="center" textAlign="center">
                 <Box
@@ -82,8 +82,8 @@ export default function VendorEmailVerificationPage() {
                     display: "grid",
                     placeItems: "center",
                     borderRadius: "50%",
-                    backgroundColor: isConfirmed ? "#e9f5ec" : isError ? "#fff0ed" : "#edf2ed",
-                    color: isConfirmed ? "#16815d" : isError ? "#bf5538" : "#203c35",
+                    backgroundColor: isConfirmed ? "rgba(0,155,119,.1)" : isError ? "#fff0ed" : "#eef2f6",
+                    color: isConfirmed ? "var(--primary-strong)" : isError ? "#bf5538" : "var(--navy)",
                   }}
                 >
                   {isConfirmed ? (
@@ -96,10 +96,10 @@ export default function VendorEmailVerificationPage() {
                 </Box>
 
                 <Box>
-                  <Typography variant="overline" sx={{ color: isConfirmed ? "#16815d" : "#bf5538", fontWeight: 800 }}>
+                  <Typography variant="overline" sx={{ color: isConfirmed ? "var(--primary-strong)" : isError ? "#bf5538" : "var(--navy)", fontWeight: 800 }}>
                     {isConfirmed ? "Email confirmed" : isError ? "Confirmation failed" : "Confirming email"}
                   </Typography>
-                  <Typography variant="h4" sx={{ mt: 1, fontWeight: 700 }}>
+                  <Typography variant="h4" sx={{ mt: 1, color: "var(--navy)", fontWeight: 700 }}>
                     {isConfirmed ? "Your vendor account is ready." : isError ? "We could not verify your account." : "Checking your confirmation link…"}
                   </Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 1, lineHeight: 1.7 }}>
@@ -128,13 +128,13 @@ export default function VendorEmailVerificationPage() {
                     component={Link}
                     href="/vendor/login"
                     variant="contained"
-                    sx={{ width: "100%", background: "#203c35", px: 3, py: 1.5, borderRadius: 2, textTransform: "none", fontWeight: 700 }}
+                    sx={{ width: "100%", background: "var(--primary-strong)", px: 3, py: 1.5, borderRadius: 2, fontWeight: 700, "&:hover": { background: "#006b53" } }}
                   >
                     Go back and login
                   </Button>
                 ) : null}
 
-                <Button component={Link} href="/vendor/register" sx={{ color: "#203c35", textTransform: "none", fontWeight: 700 }}>
+                <Button component={Link} href="/vendor/register" sx={{ color: "var(--primary-strong)", fontWeight: 700 }}>
                   Return to vendor registration
                 </Button>
               </Stack>

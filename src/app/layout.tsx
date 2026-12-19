@@ -7,15 +7,31 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 import NextTopLoader from "nextjs-toploader";
 export const metadata: Metadata = {
-  title: "Cloudfund | Buy · Sell · Shop",
-  description: "Discover, buy, and sell products from independent shops on Cloudfund.",
+  metadataBase: new URL("https://cloudfund-shop.vercel.app"),
+  title: {
+    default: "Cloudfund.Shop | Independent Marketplace",
+    template: "%s | Cloudfund.Shop",
+  },
+  description:
+    "Discover products from approved independent shops, shop across categories, and track your Cloudfund marketplace orders.",
   icons: {
-    apple: "/cloudfund.png",
+    apple: "/icon.png",
   },
   openGraph: {
-    title: "Cloudfund | Buy · Sell · Shop",
-    description: "Discover, buy, and sell products from independent shops on Cloudfund.",
-    images: ["/cloudfund.png"],
+    title: "Cloudfund.Shop | Independent Marketplace",
+    description:
+      "Discover products from approved independent shops and shop across categories on Cloudfund.",
+    url: "/",
+    siteName: "Cloudfund.Shop",
+    locale: "en_NG",
+    images: [
+      {
+        url: "/cloudfund.png?v=20261219",
+        width: 819,
+        height: 369,
+        alt: "Cloudfund.Shop — Buy, Sell, We Deliver",
+      },
+    ],
     type: "website",
   },
 };

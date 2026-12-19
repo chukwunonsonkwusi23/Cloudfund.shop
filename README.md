@@ -27,7 +27,7 @@ To learn more about Next.js, take a look at the following resources:
 
 ## Marketplace Supabase Setup
 
-The marketplace uses Supabase Auth, PostgreSQL, and Storage. The older food/blog routes still use the existing Firebase Realtime Database; the marketplace does not use Firebase Storage.
+The marketplace uses Supabase Auth, PostgreSQL, and Storage.
 
 1. Create a Supabase project on the Free plan.
 2. In the Supabase dashboard, open **SQL Editor**, paste the contents of `supabase/schema.sql`, and run it. This creates the marketplace tables, row-level security policies, signup/activity triggers, and the public `product-images` bucket configuration.

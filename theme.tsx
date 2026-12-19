@@ -38,25 +38,18 @@ const theme = createTheme({
       },
       styleOverrides: {
         root: {
-          "&:hover": {
-            color: "gray",
-          },
+          borderRadius: 8,
+          fontWeight: 600,
+          textTransform: "none",
         },
         contained: {
-          textTransform: "capitalize",
+          textTransform: "none",
         },
         outlined: {
-          textTransform: "capitalize",
-          color: "#000",
-          fontWeight: 300,
-          fontSize: 13,
+          textTransform: "none",
         },
-
         text: {
-          textTransform: "capitalize",
-          color: "#000",
-          fontWeight: 300,
-          fontSize: 13,
+          textTransform: "none",
         },
       },
     },
@@ -65,13 +58,22 @@ const theme = createTheme({
   palette: {
     mode: "light",
     primary: {
-      main: "#203c35",
+      main: "#007f63",
+      light: "#009b77",
+      dark: "#006b53",
       contrastText: "#fff",
     },
-
     secondary: {
-      main: "#d9ef78",
-      contrastText: "#203c35",
+      main: "#f2c94c",
+      contrastText: "#102a43",
+    },
+    background: {
+      default: "#f5f7fa",
+      paper: "#ffffff",
+    },
+    text: {
+      primary: "#263746",
+      secondary: "#5b6b7b",
     },
   },
 });

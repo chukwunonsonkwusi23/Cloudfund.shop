@@ -3,12 +3,24 @@
   padding: 0;
   margin: 0;
 }
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 82px;
+}
+body {
+  background: var(--background);
+  color: var(--color);
+}
 :root {
-  --primary: #203c35;
-  --secondary: #d9ef78;
-  --background: #f7f8f5;
-  --grey: #738078;
-  --color: #202823;
+  --primary: #009b77;
+  --primary-strong: #007f63;
+  --navy: #102a43;
+  --secondary: #f2c94c;
+  --background: #f5f7fa;
+  --surface: #ffffff;
+  --color: #263746;
+  --grey: #5b6b7b;
+  --border: #dfe5ec;
 
   --max-container-width: 1200px;
   --DataGrid-headersTotalHeight: 50px !important;
@@ -30,9 +42,17 @@
 }
 
 a {
-  color: var(--primary);
+  color: var(--primary-strong);
   font-weight: 500;
   text-decoration: none;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(0, 155, 119, 0.45);
+  outline-offset: 2px;
 }
 .shadow {
   box-shadow: 0 5px 40px #0001;

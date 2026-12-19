@@ -27,7 +27,7 @@ function Splashscreen({ children }: any) {
     >
       <Box
         component="img"
-        src="/cloudfund.png"
+        src="/cloudfund.png?v=20261219"
         alt="Cloudfund Inc."
         sx={{ width: "min(64vw, 220px)", height: "auto" }}
       />

@@ -1,83 +1,120 @@
-import { Box, Button, Container, Grid, Link, Typography } from "@mui/material";
+"use client";
+
+import { Box, Button, Container, Grid, Typography } from "@mui/material";
+import Image from "next/image";
 import NextLink from "next/link";
 
-const footerLinks = [
+const shopLinks = [
   { label: "Home", href: "/" },
-  { label: "Shop products", href: "/marketplace" },
+  { label: "Browse products", href: "/marketplace" },
   { label: "Track an order", href: "/track-order" },
-  { label: "Register your store", href: "/vendor/register" },
+  { label: "About Cloudfund", href: "/about" },
+];
+
+const vendorLinks = [
+  { label: "Become a vendor", href: "/vendor/register" },
   { label: "Vendor login", href: "/vendor/login" },
 ];
 
+const linkSx = {
+  display: "block",
+  mb: 1.25,
+  color: "rgba(255,255,255,.76)",
+  fontSize: 14,
+  textDecoration: "none",
+  "&:hover": { color: "var(--secondary)" },
+};
+
 export default function MarketplaceFooter() {
   return (
-    <Box component="footer" sx={{ backgroundColor: "#fff", color: "#2d383d", borderTop: "1px solid #e5e9e7" }}>
+    <Box
+      component="footer"
+      sx={{ backgroundColor: "var(--navy)", color: "#fff" }}
+    >
       <Container maxWidth="xl" sx={{ py: { xs: 5, md: 7 } }}>
-        <Grid container spacing={{ xs: 4, md: 8 }}>
-          <Grid item xs={12} md={6}>
-            <NextLink href="/" aria-label="Cloudfund home" style={{ textDecoration: "none" }}>
-              <Box
-                component="img"
-                src="/cloudfund.png"
+        <Grid container spacing={{ xs: 4, md: 5 }}>
+          <Grid item xs={12} md={4}>
+            <NextLink
+              href="/"
+              aria-label="Cloudfund home"
+              style={{ display: "inline-block", textDecoration: "none" }}
+            >
+              <Image
+                src="/cloudfund-footer-v2.png"
                 alt="Cloudfund — Buy, Sell, We Deliver"
-                sx={{ display: "block", width: { xs: 180, sm: 220 }, height: "auto" }}
+                width={819}
+                height={369}
+                style={{ display: "block", width: 172, height: "auto" }}
               />
             </NextLink>
-            <Typography variant="body2" sx={{ maxWidth: 500, mt: 2, color: "#687479", lineHeight: 1.8 }}>
-              Discover products from independent shops, place orders in one marketplace, and follow your order online.
+            <Typography sx={{ maxWidth: 350, mt: 2, color: "rgba(255,255,255,.72)", fontSize: 14, lineHeight: 1.75 }}>
+              Discover products from independent shops and place marketplace orders in one place.
             </Typography>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={3} sx={{ textAlign: "left" }}>
-            <Typography variant="h6" fontWeight={700} sx={{ mb: 2, color: "#26343a", textAlign: "left", fontSize: 16 }}>
-              Explore
+          <Grid item xs={6} sm={4} md={2}>
+            <Typography component="h2" sx={{ mb: 2, color: "#fff", fontSize: 15, fontWeight: 750 }}>
+              Shop
             </Typography>
-            <Box component="nav" aria-label="Footer navigation" sx={{ textAlign: "left" }}>
-              {footerLinks.map((link) => (
-                <Link
-                  component={NextLink}
-                  href={link.href}
-                  key={link.label}
-                  underline="hover"
-                  color="inherit"
-                  sx={{ display: "block", mb: 1.25, fontSize: "0.9rem", color: "#526067" }}
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </Box>
+            {shopLinks.map((link) => (
+              <NextLink href={link.href} key={link.href} style={{ textDecoration: "none" }}>
+                <Box component="span" sx={linkSx}>{link.label}</Box>
+              </NextLink>
+            ))}
           </Grid>
 
-          <Grid item xs={12} sm={6} md={3}>
-            <Typography variant="h6" fontWeight={700} sx={{ mb: 2, color: "#26343a", fontSize: 16 }}>
-              For Vendors
+          <Grid item xs={6} sm={4} md={2}>
+            <Typography component="h2" sx={{ mb: 2, color: "#fff", fontSize: 15, fontWeight: 750 }}>
+              Sell on Cloudfund
             </Typography>
-            <Link component={NextLink} href="/vendor/register" underline="hover" color="inherit" sx={{ display: "block", mb: 1.25, fontSize: "0.9rem", color: "#526067" }}>
-              Register your store
-            </Link>
-            <Link component={NextLink} href="/vendor/login" underline="hover" color="inherit" sx={{ display: "block", mb: 1.25, fontSize: "0.9rem", color: "#526067" }}>
-              Vendor dashboard access
-            </Link>
+            {vendorLinks.map((link) => (
+              <NextLink href={link.href} key={link.href} style={{ textDecoration: "none" }}>
+                <Box component="span" sx={linkSx}>{link.label}</Box>
+              </NextLink>
+            ))}
+          </Grid>
+
+          <Grid item xs={12} sm={4} md={4}>
+            <Typography component="h2" sx={{ mb: 1.5, color: "#fff", fontSize: 15, fontWeight: 750 }}>
+              Help & information
+            </Typography>
+            <Button
+              onClick={() => window.dispatchEvent(new Event("cloudfund-open-support"))}
+              sx={{
+                mb: 1,
+                px: 0,
+                color: "var(--secondary)",
+                fontWeight: 700,
+                "&:hover": { backgroundColor: "transparent", color: "#fff" },
+              }}
+            >
+              Contact support
+            </Button>
+            <Typography sx={{ color: "rgba(255,255,255,.68)", fontSize: 13, lineHeight: 1.7 }}>
+              FAQ, shipping, returns, and legal pages are not yet published. Social profiles are not configured.
+            </Typography>
           </Grid>
         </Grid>
 
         <Box
           sx={{
             mt: { xs: 4, md: 6 },
-            pt: 3,
-            borderTop: "1px solid #e5e9e7",
-            display: { xs: "flex", sm: "flex-row" },
+            pt: 2.5,
+            borderTop: "1px solid rgba(255,255,255,.18)",
+            display: "flex",
             flexDirection: { xs: "column", sm: "row" },
             justifyContent: "space-between",
-            gap: 2,
-            color: "#687479",
-            fontSize: "0.8rem",
+            gap: 1,
+            color: "rgba(255,255,255,.68)",
+            fontSize: 12,
           }}
         >
-          <Typography component="span">© {new Date().getFullYear()} Cloudfund. All rights reserved.</Typography>
-          <Button component={NextLink} href="/vendor/register" variant="text" size="small" sx={{ color: "#078b68", px: 0, textTransform: "none", fontWeight: 700 }}>
-            Register your store
-          </Button>
+          <Typography component="span" sx={{ fontSize: "inherit" }}>
+            © {new Date().getFullYear()} Cloudfund.Shop. All rights reserved.
+          </Typography>
+          <Typography component="span" sx={{ fontSize: "inherit" }}>
+            Independent shops. One marketplace.
+          </Typography>
         </Box>
       </Container>
     </Box>

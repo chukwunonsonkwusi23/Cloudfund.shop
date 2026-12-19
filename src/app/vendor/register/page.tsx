@@ -59,16 +59,16 @@ export default function VendorRegisterPage() {
 
   return (
     <MainLayouts>
-      <Box sx={{ minHeight: "100vh", background: "linear-gradient(135deg, #f7f8f5 0%, #edf1e9 100%)", py: 8 }}>
+      <Box sx={{ minHeight: "70vh", backgroundColor: "var(--background)", py: { xs: 5, md: 8 } }}>
         <Container maxWidth="sm">
-          <Card sx={{ borderRadius: 4, boxShadow: "0 25px 70px rgba(0, 0, 0, 0.08)" }}>
-            <CardContent sx={{ p: 4 }}>
+          <Card sx={{ border: "1px solid var(--border)", borderRadius: 3, backgroundColor: "var(--surface)", boxShadow: "0 16px 40px rgba(16,42,67,.08)" }}>
+            <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
               <Stack spacing={3}>
                 <Box>
-                  <Typography variant="overline" sx={{ color: "#bf5538", fontWeight: 700 }}>
+                  <Typography variant="overline" sx={{ color: "var(--primary-strong)", fontWeight: 700 }}>
                     New vendor
                   </Typography>
-                  <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                  <Typography variant="h4" sx={{ color: "var(--navy)", fontWeight: 750 }}>
                     Create your vendor account
                   </Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
@@ -85,12 +85,16 @@ export default function VendorRegisterPage() {
                       label="Full name"
                       value={form.fullName}
                       onChange={(event) => handleChange("fullName", event.target.value)}
+                      autoComplete="name"
+                      required
                       fullWidth
                     />
                     <TextField
                       label="Store name"
                       value={form.storeName}
                       onChange={(event) => handleChange("storeName", event.target.value)}
+                      autoComplete="organization"
+                      required
                       fullWidth
                     />
                     <TextField
@@ -98,6 +102,8 @@ export default function VendorRegisterPage() {
                       type="email"
                       value={form.email}
                       onChange={(event) => handleChange("email", event.target.value)}
+                      autoComplete="email"
+                      required
                       fullWidth
                     />
                     <TextField
@@ -105,15 +111,17 @@ export default function VendorRegisterPage() {
                       type="password"
                       value={form.password}
                       onChange={(event) => handleChange("password", event.target.value)}
+                      autoComplete="new-password"
+                      required
                       fullWidth
                     />
-                    <Button type="submit" disabled={submitting} variant="contained" sx={{ background: "#203c35", color: "#fff", py: 1.5, borderRadius: 1, "&:hover": { background: "#172e28" } }}>
+                    <Button type="submit" disabled={submitting} variant="contained" sx={{ background: "var(--primary-strong)", color: "#fff", py: 1.5, borderRadius: 2, "&:hover": { background: "#006b53" } }}>
                       {submitting ? "Creating account..." : "Create account"}
                     </Button>
                   </Stack>
                 </form>
 
-                <Button component={Link} href="/vendor/login" sx={{ color: "#203c35" }}>
+                <Button component={Link} href="/vendor/login" sx={{ color: "var(--primary-strong)" }}>
                   Already have an account? Login
                 </Button>
               </Stack>

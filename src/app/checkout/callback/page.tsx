@@ -34,6 +34,7 @@ export default function CheckoutCallbackPage() {
       if (result.status === "paid") {
         setState("paid");
         window.localStorage.removeItem("cloudfund-cart");
+        window.dispatchEvent(new Event("cloudfund-cart-updated"));
       } else if (result.status === "failed") {
         setState("failed");
       } else {
@@ -51,9 +52,9 @@ export default function CheckoutCallbackPage() {
 
   return (
     <Container maxWidth="sm" sx={{ py: { xs: 8, md: 12 } }}>
-      <Box sx={{ p: { xs: 3, sm: 5 }, border: "1px solid #e3e7e1", borderRadius: 3, textAlign: "center", background: "#fff" }}>
-        {state === "checking" && <CircularProgress sx={{ color: "#203c35" }} />}
-        <Typography variant="h4" component="h1" sx={{ mt: state === "checking" ? 2 : 0, mb: 2, color: "#203c35", fontWeight: 700 }}>
+      <Box sx={{ p: { xs: 3, sm: 5 }, border: "1px solid var(--border)", borderRadius: 3, textAlign: "center", background: "var(--surface)" }}>
+        {state === "checking" && <CircularProgress sx={{ color: "var(--primary-strong)" }} />}
+        <Typography variant="h4" component="h1" sx={{ mt: state === "checking" ? 2 : 0, mb: 2, color: "var(--navy)", fontWeight: 700 }}>
           {state === "paid" ? "Payment confirmed" : state === "failed" ? "Payment not completed" : state === "checking" ? "Confirming your payment" : state === "pending" ? "Payment is processing" : "Payment status unavailable"}
         </Typography>
         {state === "paid" ? (
@@ -70,7 +71,7 @@ export default function CheckoutCallbackPage() {
         <Box sx={{ display: "flex", justifyContent: "center", gap: 1.5, flexWrap: "wrap", mt: 3 }}>
           {(state === "pending" || state === "error") && <Button variant="outlined" onClick={() => void verify()}>Check payment again</Button>}
           {state === "paid" && <Button component={Link} href={`/track-order?reference=${encodeURIComponent(reference)}`} variant="outlined">Track this order</Button>}
-          <Button component={Link} href="/marketplace" variant="contained" sx={{ background: "#203c35", "&:hover": { background: "#172e28" } }}>
+          <Button component={Link} href="/marketplace" variant="contained" sx={{ background: "var(--primary-strong)", "&:hover": { background: "#006b53" } }}>
             Return to marketplace
           </Button>
         </Box>

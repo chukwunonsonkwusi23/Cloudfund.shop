@@ -9,16 +9,19 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import DevicesOtherOutlinedIcon from "@mui/icons-material/DevicesOtherOutlined";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import FavoriteIcon from "@mui/icons-material/Favorite";
+import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import LocalGroceryStoreOutlinedIcon from "@mui/icons-material/LocalGroceryStoreOutlined";
 import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
+import PaymentOutlinedIcon from "@mui/icons-material/PaymentOutlined";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import RemoveIcon from "@mui/icons-material/Remove";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import SportsBasketballOutlinedIcon from "@mui/icons-material/SportsBasketballOutlined";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
-import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
+import SupportAgentOutlinedIcon from "@mui/icons-material/SupportAgentOutlined";
+import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import {
   Alert,
   Box,
@@ -33,6 +36,7 @@ import {
   MenuItem,
   Select,
   Snackbar,
+  Skeleton,
   Stack,
   TextField,
   Typography,
@@ -55,11 +59,11 @@ const currency = new Intl.NumberFormat("en-NG", {
   currency: "NGN",
 });
 
-const SLIDER_IMAGES = [
-  "/img/product-1.jpg", // Replace with your exact filename
-  "/img/product-2.jpg",                    // Replace with your exact filename
-  "/img/product-3.jpg",
-  "/img/product-4.jpg",                       // Replace with your exact filename
+const HERO_CATEGORY_IMAGES = [
+  { src: "/Categories/electronics.jpg", label: "Electronics" },
+  { src: "/Categories/women clothing.jpg", label: "Fashion" },
+  { src: "/Categories/groceries.jpg", label: "Groceries" },
+  { src: "/Categories/furniture.jpg", label: "Home & furniture" },
 ];
 const CATEGORY_IMAGES: Record<string, string> = {
   Accessories: "/Categories/Accessories.jpg",
@@ -85,6 +89,16 @@ function getCategoryIcon(categoryName: string) {
   return <CategoryOutlinedIcon />;
 }
 
+function getDisplayCategory(product: MarketProduct) {
+  if (
+    product.category.trim().toLowerCase() === "accessories" &&
+    /\blaptop\b/i.test(product.name)
+  ) {
+    return "Electronics";
+  }
+  return product.category;
+}
+
 export default function MarketplaceStorefront() {
   const pathname = usePathname();
   const isFullCatalog = pathname === "/marketplace";
@@ -94,6 +108,8 @@ export default function MarketplaceStorefront() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All products");
   const [sort, setSort] = useState("featured");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartLoaded, setCartLoaded] = useState(false);
   const [likedProducts, setLikedProducts] = useState<string[]>([]);
@@ -105,18 +121,6 @@ export default function MarketplaceStorefront() {
   const [checkoutAddress, setCheckoutAddress] = useState("");
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
-   // 1. Slider Index State
-  const [currentImgIdx, setCurrentImgIdx] = useState(0);
-
-  // 2. Automated 5-second interval timer
-  useEffect(() => {
-    if (isFullCatalog) return; 
-    const interval = setInterval(() => {
-      setCurrentImgIdx((prev) => (prev + 1) % SLIDER_IMAGES.length);
-    }, 5000);
-    return () => clearInterval(interval);
-  }, [isFullCatalog]);
-
   useEffect(() => {
     let active = true;
     getAllProducts()
@@ -140,8 +144,34 @@ export default function MarketplaceStorefront() {
       active = false;
     };
   }, []);
-  
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setSearch(params.get("q") ?? "");
+    if (params.get("openCart") === "1") {
+      setCartOpen(true);
+      params.delete("openCart");
+      const query = params.toString();
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`
+      );
+    }
+
+    const updateSearch = (event: Event) => {
+      const query = (event as CustomEvent<unknown>).detail;
+      if (typeof query === "string") setSearch(query);
+    };
+    window.addEventListener("cloudfund-search", updateSearch);
+    return () => window.removeEventListener("cloudfund-search", updateSearch);
+  }, []);
+
+  useEffect(() => {
+    const openCart = () => setCartOpen(true);
+    window.addEventListener("cloudfund-open-cart", openCart);
+    return () => window.removeEventListener("cloudfund-open-cart", openCart);
+  }, []);
 
   useEffect(() => {
     try {
@@ -158,7 +188,10 @@ export default function MarketplaceStorefront() {
   }, []);
 
   useEffect(() => {
-    if (cartLoaded) window.localStorage.setItem("cloudfund-cart", JSON.stringify(cart));
+    if (cartLoaded) {
+      window.localStorage.setItem("cloudfund-cart", JSON.stringify(cart));
+      window.dispatchEvent(new Event("cloudfund-cart-updated"));
+    }
   }, [cart, cartLoaded]);
 
   useEffect(() => {
@@ -173,8 +206,12 @@ export default function MarketplaceStorefront() {
     );
   };
 
+  const marketplaceProducts = products.map((product) => ({
+    ...product,
+    category: getDisplayCategory(product),
+  }));
   const discoveredCategories = Array.from(
-    new Set(products.map((product) => product.category).filter(Boolean))
+    new Set(marketplaceProducts.map((product) => product.category).filter(Boolean))
   );
   const categories = [
     "All products",
@@ -184,13 +221,18 @@ export default function MarketplaceStorefront() {
     ),
   ];
   const normalizedSearch = search.trim().toLowerCase();
-  const approvedProducts = products.filter(
+  const approvedProducts = marketplaceProducts.filter(
     (product) => product.vendorStatus === "approved"
   );
   const approvedCategories = Array.from(
     new Set(approvedProducts.map((product) => product.category).filter(Boolean))
   );
-  const homepageCategories = (approvedCategories.length > 0 ? approvedCategories : [...MARKETPLACE_CATEGORIES]).slice(0, 10);
+  const homepageCategories = [
+    ...MARKETPLACE_CATEGORIES,
+    ...approvedCategories.filter(
+      (item) => !MARKETPLACE_CATEGORIES.includes(item as (typeof MARKETPLACE_CATEGORIES)[number])
+    ),
+  ];
   const visibleProducts = approvedProducts
     .filter((product) => category === "All products" || product.category === category)
     .filter((product) =>
@@ -199,6 +241,8 @@ export default function MarketplaceStorefront() {
         .toLowerCase()
         .includes(normalizedSearch)
     )
+    .filter((product) => !minPrice || product.price >= Number(minPrice))
+    .filter((product) => !maxPrice || product.price <= Number(maxPrice))
     .sort((first, second) => {
       if (sort === "price-low") return first.price - second.price;
       if (sort === "price-high") return second.price - first.price;
@@ -283,133 +327,256 @@ export default function MarketplaceStorefront() {
     }
   };
 
+  const clearFilters = () => {
+    setSearch("");
+    setCategory("All products");
+    setSort("featured");
+    setMinPrice("");
+    setMaxPrice("");
+    window.dispatchEvent(new CustomEvent("cloudfund-search", { detail: "" }));
+
+    const params = new URLSearchParams(window.location.search);
+    params.delete("q");
+    const query = params.toString();
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`
+    );
+  };
+
   return (
     <MainLayouts>
-      <div style={{ display: 'none' }}>
-        {SLIDER_IMAGES.map((src, index) => (
-          <img key={index} src={src} alt="preload" />
-        ))}
-      </div>
-      <Box sx={{ minHeight: "100vh", background: "#f7f8f5", color: "#202823" }}>
+      <Box sx={{ minHeight: "100vh", background: "var(--background)", color: "var(--color)" }}>
         {!isFullCatalog ? (
-          <Box
-            component="section"
-            aria-label="Cloudfund marketplace promotion"
-            sx={{
-              position: "relative",
-              overflow: "hidden",
-              isolation: "isolate",
-              color: "#fff",
-              background: "#07506a",
-            }}
-          >
+          <>
             <Box
-              key={SLIDER_IMAGES[currentImgIdx]}
-              component="img"
-              src={SLIDER_IMAGES[currentImgIdx]}
-              alt="A featured product available from a Cloudfund shop"
+              component="section"
+              aria-labelledby="marketplace-hero-title"
               sx={{
-                position: "absolute",
-                inset: 0,
-                zIndex: 0,
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                objectPosition: { xs: "68% center", md: "center 58%" },
+                overflow: "hidden",
+                color: "#fff",
+                backgroundColor: "var(--navy)",
               }}
-            />
-            <Box
-              aria-hidden="true"
-              sx={{
-                position: "absolute",
-                inset: 0,
-                zIndex: 1,
-                pointerEvents: "none",
-                background: {
-                  xs: "linear-gradient(90deg, rgba(7,80,106,.96) 0%, rgba(7,80,106,.88) 48%, rgba(7,80,106,.5) 100%)",
-                  md: "linear-gradient(90deg, #07506a 0%, rgba(7,80,106,.96) 31%, rgba(7,80,106,.72) 48%, rgba(7,80,106,.08) 78%, rgba(7,80,106,0) 100%)",
-                },
-              }}
-            />
-            <Container maxWidth="xl" sx={{ py: { xs: 3, md: 4 } }}>
+            >
+              <Container maxWidth="xl" sx={{ py: { xs: 5, sm: 7, md: 9 } }}>
+                <Box
+                  sx={{
+                    display: "grid",
+                    gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) minmax(0, .95fr)" },
+                    alignItems: "center",
+                    gap: { xs: 4, md: 6 },
+                  }}
+                >
+                  <Box sx={{ maxWidth: 620 }}>
+                    <Typography
+                      component="p"
+                      sx={{
+                        display: "inline-flex",
+                        px: 1.5,
+                        py: 0.65,
+                        mb: 2,
+                        borderRadius: 20,
+                        color: "var(--navy)",
+                        backgroundColor: "var(--secondary)",
+                        fontSize: 11,
+                        fontWeight: 800,
+                        letterSpacing: "0.08em",
+                      }}
+                    >
+                      CLOUDFUND MARKETPLACE
+                    </Typography>
+                    <Typography
+                      id="marketplace-hero-title"
+                      component="h1"
+                      sx={{
+                        maxWidth: 620,
+                        fontSize: { xs: 38, sm: 48, lg: 58 },
+                        lineHeight: 1.08,
+                        fontWeight: 800,
+                        letterSpacing: "-0.035em",
+                      }}
+                    >
+                      Everything You Need. All in One Marketplace.
+                    </Typography>
+                    <Typography
+                      sx={{
+                        maxWidth: 570,
+                        mt: 2,
+                        color: "rgba(255,255,255,.82)",
+                        fontSize: { xs: 15, md: 17 },
+                        lineHeight: 1.7,
+                      }}
+                    >
+                      Discover quality products from independent shops. Compare your options, shop confidently, and use available order tracking.
+                    </Typography>
+                    <Stack
+                      direction={{ xs: "column", sm: "row" }}
+                      spacing={1.5}
+                      sx={{ mt: 3.5, alignItems: { xs: "stretch", sm: "center" } }}
+                    >
+                      <Button
+                        component={Link}
+                        href="#catalog"
+                        variant="contained"
+                        sx={{
+                          px: 2.8,
+                          py: 1.25,
+                          borderRadius: 20,
+                          backgroundColor: "var(--primary-strong)",
+                          color: "#fff",
+                          fontWeight: 750,
+                          "&:hover": { backgroundColor: "#006b53" },
+                        }}
+                      >
+                        Shop Products
+                      </Button>
+                      <Button
+                        component={Link}
+                        href="/vendor/register"
+                        sx={{
+                          px: 2.4,
+                          py: 1.2,
+                          borderRadius: 20,
+                          border: "1px solid rgba(255,255,255,.55)",
+                          color: "#fff",
+                          fontWeight: 650,
+                          "&:hover": { backgroundColor: "rgba(255,255,255,.1)" },
+                        }}
+                      >
+                        Become a Vendor
+                      </Button>
+                    </Stack>
+                  </Box>
+
+                  <Box
+                    aria-label="Shop electronics, fashion, groceries, and home products"
+                    sx={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                      gap: { xs: 1.25, sm: 1.75 },
+                      transform: { md: "rotate(-2deg)" },
+                    }}
+                  >
+                    {HERO_CATEGORY_IMAGES.map((item, index) => (
+                      <Box
+                        key={item.label}
+                        sx={{
+                          position: "relative",
+                          overflow: "hidden",
+                          minHeight: { xs: 120, sm: 150, md: 175 },
+                          border: "1px solid rgba(255,255,255,.18)",
+                          borderRadius: 3,
+                          backgroundColor: "#1d3d58",
+                          boxShadow: "0 16px 36px rgba(0,0,0,.18)",
+                          ...(index === 0 && {
+                            gridRow: { xs: "auto", md: "span 1" },
+                          }),
+                        }}
+                      >
+                        <Box
+                          component="img"
+                          src={item.src}
+                          alt={item.label}
+                          loading="lazy"
+                          sx={{
+                            width: "100%",
+                            height: "100%",
+                            minHeight: { xs: 120, sm: 150, md: 175 },
+                            objectFit: "cover",
+                            display: "block",
+                            transition: "transform 300ms ease",
+                            "&:hover": { transform: "scale(1.04)" },
+                          }}
+                        />
+                        <Box
+                          sx={{
+                            position: "absolute",
+                            inset: 0,
+                            display: "flex",
+                            alignItems: "flex-end",
+                            px: 1.5,
+                            py: 1.25,
+                            color: "#fff",
+                            fontSize: 13,
+                            fontWeight: 700,
+                            background: "linear-gradient(180deg, transparent 38%, rgba(16,42,67,.78) 100%)",
+                          }}
+                        >
+                          {item.label}
+                        </Box>
+                      </Box>
+                    ))}
+                  </Box>
+                </Box>
+              </Container>
+            </Box>
+
+            <Container maxWidth="xl">
               <Box
+                component="section"
+                aria-label="Why shop with Cloudfund"
                 sx={{
-                  position: "relative",
-                  zIndex: 2,
-                  minHeight: { xs: 430, sm: 470, md: 480 },
                   display: "grid",
-                  gridTemplateColumns: "1fr",
-                  alignItems: "center",
-                  gap: { xs: 1, md: 3 },
+                  gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" },
+                  gap: { xs: 2, md: 3 },
+                  py: { xs: 3, md: 4 },
+                  borderBottom: "1px solid var(--border)",
+                  backgroundColor: "var(--surface)",
                 }}
               >
-                <Box sx={{ position: "relative", zIndex: 2, maxWidth: { xs: "100%", md: "54%" }, py: { xs: 1, md: 3 } }}>
-                  <Typography
-                    component="p"
-                    sx={{
-                      display: "inline-flex",
-                      px: 1.5,
-                      py: 0.65,
-                      mb: 1.5,
-                      borderRadius: 20,
-                      color: "#07506a",
-                      backgroundColor: "#f6d94c",
-                      fontSize: 11,
-                      fontWeight: 900,
-                      letterSpacing: "0.1em",
-                    }}
-                  >
-                    CLOUDFUND MARKETPLACE
-                  </Typography>
-                  <Typography
-                    component="h1"
-                    sx={{
-                      maxWidth: 560,
-                      fontSize: { xs: 38, sm: 50, md: 58 },
-                      lineHeight: 1.04,
-                      fontWeight: 850,
-                      letterSpacing: "-0.04em",
-                    }}
-                  >
-                    Great finds from shops near you.
-                  </Typography>
-                  <Typography sx={{ maxWidth: 470, mt: 1.75, color: "rgba(255,255,255,.88)", fontSize: { xs: 15, md: 17 }, lineHeight: 1.65 }}>
-                    Explore products from independent shops, compare your options, and order in one convenient marketplace.
-                  </Typography>
-                  <Stack direction="row" spacing={1.5} sx={{ mt: 3 }}>
-                    <Button
-                      component={Link}
-                      href="#catalog"
-                      variant="contained"
-                      sx={{ px: 2.6, py: 1.2, borderRadius: 20, backgroundColor: "#f6d94c", color: "#183640", fontWeight: 800, textTransform: "none", boxShadow: "none", "&:hover": { backgroundColor: "#ffe56a", boxShadow: "none" } }}
+                {[
+                  {
+                    icon: <VerifiedUserOutlinedIcon />,
+                    title: "Approved shops",
+                    description: "Vendors are reviewed before products go live.",
+                  },
+                  {
+                    icon: <PaymentOutlinedIcon />,
+                    title: "Paystack checkout",
+                    description: "Payment continues on Paystack’s hosted checkout page.",
+                  },
+                  {
+                    icon: <LocalShippingOutlinedIcon />,
+                    title: "Order tracking",
+                    description: "Check updates with your order reference.",
+                  },
+                  {
+                    icon: <SupportAgentOutlinedIcon />,
+                    title: "Shopping support",
+                    description: "Get help from the Cloudfund chat widget.",
+                  },
+                ].map((benefit) => (
+                  <Box key={benefit.title} sx={{ display: "flex", gap: 1.5, alignItems: "flex-start" }}>
+                    <Box
+                      aria-hidden="true"
+                      sx={{
+                        display: "grid",
+                        placeItems: "center",
+                        flex: "0 0 42px",
+                        width: 42,
+                        height: 42,
+                        borderRadius: 2,
+                        color: "var(--primary)",
+                        backgroundColor: "rgba(0,155,119,.1)",
+                        "& svg": { fontSize: 22 },
+                      }}
                     >
-                      Shop products
-                    </Button>
-                    <Button
-                      component={Link}
-                      href="/vendor/register"
-                      sx={{ px: 2.2, py: 1.2, borderRadius: 20, border: "1px solid rgba(255,255,255,.55)", color: "#fff", textTransform: "none", "&:hover": { backgroundColor: "rgba(255,255,255,.1)" } }}
-                    >
-                      Sell on Cloudfund
-                    </Button>
-                  </Stack>
-                </Box>
+                      {benefit.icon}
+                    </Box>
+                    <Box>
+                      <Typography sx={{ color: "var(--navy)", fontSize: 14, fontWeight: 750 }}>
+                        {benefit.title}
+                      </Typography>
+                      <Typography sx={{ mt: 0.35, color: "var(--grey)", fontSize: 12, lineHeight: 1.5 }}>
+                        {benefit.description}
+                      </Typography>
+                    </Box>
+                  </Box>
+                ))}
               </Box>
             </Container>
-            <Stack direction="row" spacing={0.75} sx={{ position: "absolute", zIndex: 3, bottom: { xs: 12, md: 18 }, left: "50%", transform: "translateX(-50%)" }}>
-              {SLIDER_IMAGES.map((image, index) => (
-                <IconButton
-                  key={image}
-                  aria-label={`Show promotion image ${index + 1}`}
-                  onClick={() => setCurrentImgIdx(index)}
-                  size="small"
-                  sx={{ width: 20, height: 20, color: "#fff" }}
-                >
-                  <Box sx={{ width: index === currentImgIdx ? 12 : 7, height: 7, borderRadius: 8, backgroundColor: index === currentImgIdx ? "#f6d94c" : "rgba(255,255,255,.7)" }} />
-                </IconButton>
-              ))}
-            </Stack>
-          </Box>
+          </>
         ) : null}
 
           {!isFullCatalog ? (
@@ -417,19 +584,19 @@ export default function MarketplaceStorefront() {
               <Box component="section" aria-labelledby="shop-categories-title">
                 <Stack direction="row" justifyContent="space-between" alignItems="end" sx={{ mb: 2 }}>
                   <Box>
-                    <Typography component="h2" id="shop-categories-title" sx={{ color: "#192c36", fontSize: { xs: 21, md: 25 }, fontWeight: 800 }}>
+                    <Typography component="h2" id="shop-categories-title" sx={{ color: "var(--navy)", fontSize: { xs: 22, md: 27 }, fontWeight: 800 }}>
                       Shop by category
                     </Typography>
-                    <Typography sx={{ mt: 0.4, color: "#687781", fontSize: 13 }}>
-                      Find something for every part of your day.
+                    <Typography sx={{ mt: 0.4, color: "var(--grey)", fontSize: 14 }}>
+                      Explore everyday finds from independent shops.
                     </Typography>
                   </Box>
-                  <Button component={Link} href="/marketplace" endIcon={<ArrowForwardIcon />} sx={{ color: "#087c91", fontWeight: 750, textTransform: "none", display: { xs: "none", sm: "inline-flex" } }}>
-                    View all
+                  <Button component={Link} href="/marketplace" endIcon={<ArrowForwardIcon />} sx={{ color: "var(--primary-strong)", fontWeight: 750, display: { xs: "none", sm: "inline-flex" } }}>
+                    View all products
                   </Button>
                 </Stack>
                 <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))", lg: "repeat(5, minmax(0, 1fr))" }, gap: { xs: 1, sm: 1.5 } }}>
-                  {homepageCategories.map((item, index) => {
+                  {homepageCategories.map((item) => {
                     const categoryProducts = approvedProducts.filter((product) => product.category === item);
                     const itemCount = categoryProducts.length;
                     const categoryImage = CATEGORY_IMAGES[item] || categoryProducts.find((product) => product.image)?.image;
@@ -443,38 +610,45 @@ export default function MarketplaceStorefront() {
                         aria-label={`Browse ${item}, ${itemCount} ${itemCount === 1 ? "product" : "products"}`}
                         sx={{
                           minWidth: 0,
-                          minHeight: { xs: 76, md: 88 },
+                          minHeight: { xs: 142, sm: 164, md: 180 },
                           display: "flex",
+                          flexDirection: "column",
                           justifyContent: "flex-start",
-                          gap: 1.25,
-                          px: { xs: 1.25, sm: 1.75 },
-                          py: 1.25,
-                          border: "1px solid #e5eaeb",
-                          borderRadius: 2,
-                          backgroundColor: "#fff",
-                          color: "#172d39",
+                          gap: 0,
+                          p: 0,
+                          overflow: "hidden",
+                          border: "1px solid var(--border)",
+                          borderRadius: 2.5,
+                          backgroundColor: "var(--surface)",
+                          color: "var(--navy)",
                           textAlign: "left",
                           textTransform: "none",
-                          boxShadow: "0 3px 10px rgba(15,45,54,.035)",
-                          "&:hover": { backgroundColor: "#f5fbfc", borderColor: "#9bd3d6", boxShadow: "0 8px 18px rgba(15,45,54,.08)" },
+                          boxShadow: "0 4px 14px rgba(16,42,67,.04)",
+                          transition: "transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease",
+                          "&:hover": {
+                            backgroundColor: "var(--surface)",
+                            borderColor: "rgba(0,155,119,.45)",
+                            boxShadow: "0 10px 24px rgba(16,42,67,.1)",
+                            transform: "translateY(-3px)",
+                          },
                         }}
                       >
-                        <Box sx={{ width: 58, height: 58, flexShrink: 0, display: "grid", placeItems: "center", overflow: "hidden", borderRadius: 1.5, color: index % 2 ? "#087c91" : "#0b966e", backgroundColor: index % 2 ? "#e5f5f6" : "#e6f5ee", "& svg": { fontSize: 25 } }}>
+                        <Box sx={{ width: "100%", aspectRatio: "1.5 / 1", flexShrink: 0, display: "grid", placeItems: "center", overflow: "hidden", color: "var(--primary)", backgroundColor: "rgba(0,155,119,.08)", "& svg": { fontSize: 30 } }}>
                           {categoryImage ? (
                             <Box
                               component="img"
                               src={categoryImage}
-                              alt={`${item} product`}
+                              alt=""
                               loading="lazy"
-                              sx={{ width: "100%", height: "100%", objectFit: "cover" }}
+                              sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                             />
                           ) : getCategoryIcon(item)}
                         </Box>
-                        <Box sx={{ minWidth: 0 }}>
-                          <Typography sx={{ color: "#233b47", fontSize: { xs: 12, sm: 13 }, fontWeight: 750, lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <Box sx={{ width: "100%", minWidth: 0, p: { xs: 1, sm: 1.25 } }}>
+                          <Typography sx={{ color: "var(--navy)", fontSize: { xs: 12, sm: 14 }, fontWeight: 750, lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {item}
                           </Typography>
-                          <Typography sx={{ mt: 0.4, color: "#788991", fontSize: 11, fontWeight: 500 }}>
+                          <Typography sx={{ mt: 0.4, color: "var(--grey)", fontSize: 11, fontWeight: 500 }}>
                             {loading ? "Explore" : `${itemCount} ${itemCount === 1 ? "item" : "items"}`}
                           </Typography>
                         </Box>
@@ -489,10 +663,10 @@ export default function MarketplaceStorefront() {
           <Container maxWidth="xl" sx={{ pt: { xs: 0, md: 4 }, pb: { xs: 8, md: 5 } }}>
           {isFullCatalog ? (
             <Box sx={{ pb: { xs: 3, md: 4 } }}>
-              <Typography variant="overline" sx={{ color: "#53665c", fontWeight: 700, letterSpacing: 1.4 }}>
+              <Typography variant="overline" sx={{ color: "var(--primary-strong)", fontWeight: 700, letterSpacing: 1.4 }}>
                 Cloudfund Marketplace
               </Typography>
-              <Typography component="h2" sx={{ color: "#203c35", fontSize: { xs: 32, md: 42 }, lineHeight: 1.15, fontWeight: 600, mt: 0.5 }}>
+              <Typography component="h1" sx={{ color: "var(--navy)", fontSize: { xs: 32, md: 42 }, lineHeight: 1.15, fontWeight: 750, mt: 0.5 }}>
                 Browse products by category.
               </Typography>
             </Box>
@@ -508,14 +682,14 @@ export default function MarketplaceStorefront() {
                 width: "100%",
                 gap: 2,
                 pb: 2,
-                borderBottom: "1px solid #f3f4f6",
+                borderBottom: "1px solid var(--border)",
               }}
             >
               <Box>
-                <Typography variant="h5" sx={{ color: "#203c35", fontWeight: 700, lineHeight: 1.2 }}>
+                <Typography variant="h5" sx={{ color: "var(--navy)", fontWeight: 750, lineHeight: 1.2 }}>
                   {isFullCatalog ? "Products" : "Explore the marketplace"}
                 </Typography>
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="body2" sx={{ color: "var(--grey)", mt: 0.5 }}>
                   {loading ? "Finding products from our sellers…" : `${visibleProducts.length} approved products to explore`}
                 </Typography>
               </Box>
@@ -523,35 +697,30 @@ export default function MarketplaceStorefront() {
                 sx={{
                   display: "flex",
                   alignItems: "center",
-                  flexWrap: { xs: "wrap", md: "nowrap" },
-                  gap: 1.5,
+                  flexWrap: "wrap",
+                  gap: 1,
                   flexShrink: 0,
-                  width: { xs: "100%", md: "auto" },
+                  width: { xs: "100%", md: "min(100%, 820px)" },
                 }}
               >
-                <Box sx={{ position: "relative", display: "flex", alignItems: "center", flex: { xs: "1 1 100%", sm: "0 0 256px" }, minWidth: 0 }}>
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    style={{ position: "absolute", left: 12, width: 16, height: 16, color: "#9ca3af", pointerEvents: "none" }}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="m20 20-3.5-3.5" />
-                  </svg>
+                <Box sx={{ position: "relative", display: "flex", alignItems: "center", flex: { xs: "1 1 100%", sm: "1 1 235px" }, minWidth: { xs: "100%", sm: 220 } }}>
+                  <SearchRoundedIcon aria-hidden="true" sx={{ position: "absolute", left: 12, width: 18, height: 18, color: "var(--grey)", pointerEvents: "none" }} />
                   <input
                     type="search"
                     value={search}
-                    onChange={(event) => setSearch(event.target.value)}
+                    onChange={(event) => {
+                      const query = event.target.value;
+                      setSearch(query);
+                      window.dispatchEvent(new CustomEvent("cloudfund-search", { detail: query }));
+                    }}
                     placeholder="Search products and shops"
-                    style={{ boxSizing: "border-box", width: "100%", height: 40, paddingLeft: 40, paddingRight: 12, border: "1px solid #e5e7eb", borderRadius: 8, fontSize: 14, color: "#202823", backgroundColor: "#fff" }}
+                    aria-label="Search products and shops"
+                    style={{ boxSizing: "border-box", width: "100%", height: 42, paddingLeft: 42, paddingRight: 12, border: "1px solid var(--border)", borderRadius: 8, fontSize: 14, color: "var(--color)", backgroundColor: "var(--surface)" }}
                   />
                 </Box>
                 <FormControl
                   size="small"
-                  sx={{ minWidth: 170, flexShrink: 0, height: 40, backgroundColor: "#fff" }}
+                  sx={{ flex: "1 1 145px", minWidth: { xs: "calc(50% - 5px)", sm: 145 }, height: 42, backgroundColor: "var(--surface)" }}
                 >
                   <Select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Filter products by category">
                     <MenuItem value="All products">All categories</MenuItem>
@@ -562,7 +731,7 @@ export default function MarketplaceStorefront() {
                 </FormControl>
                 <FormControl
                   size="small"
-                  sx={{ minWidth: 150, flexShrink: 0, height: 40, backgroundColor: "#fff" }}
+                  sx={{ flex: "1 1 145px", minWidth: { xs: "calc(50% - 5px)", sm: 145 }, height: 42, backgroundColor: "var(--surface)" }}
                 >
                   <Select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort products">
                     <MenuItem value="featured">Recently added</MenuItem>
@@ -570,13 +739,37 @@ export default function MarketplaceStorefront() {
                     <MenuItem value="price-high">Price: high to low</MenuItem>
                   </Select>
                 </FormControl>
+                <TextField
+                  type="number"
+                  label="Min price (₦)"
+                  value={minPrice}
+                  onChange={(event) => setMinPrice(event.target.value)}
+                  size="small"
+                  inputProps={{ min: 0, "aria-label": "Minimum price in Nigerian naira" }}
+                  sx={{ flex: "1 1 130px", minWidth: { xs: "calc(50% - 5px)", sm: 130 }, backgroundColor: "var(--surface)" }}
+                />
+                <TextField
+                  type="number"
+                  label="Max price (₦)"
+                  value={maxPrice}
+                  onChange={(event) => setMaxPrice(event.target.value)}
+                  size="small"
+                  inputProps={{ min: 0, "aria-label": "Maximum price in Nigerian naira" }}
+                  sx={{ flex: "1 1 130px", minWidth: { xs: "calc(50% - 5px)", sm: 130 }, backgroundColor: "var(--surface)" }}
+                />
                 <Button
                   onClick={() => setCartOpen(true)}
                   startIcon={<ShoppingBagOutlinedIcon />}
                   variant="outlined"
-                  sx={{ height: 40, flexShrink: 0, borderColor: "#d1d5db", color: "#203c35", whiteSpace: "nowrap", px: 2 }}
+                  sx={{ height: 42, flex: "0 0 auto", borderColor: "var(--border)", color: "var(--navy)", whiteSpace: "nowrap", px: 2 }}
                 >
                   Bag ({cartCount})
+                </Button>
+                <Button
+                  onClick={clearFilters}
+                  sx={{ height: 42, color: "var(--primary-strong)", fontWeight: 700 }}
+                >
+                  Clear filters
                 </Button>
               </Box>
             </Box>
@@ -592,7 +785,7 @@ export default function MarketplaceStorefront() {
                   pb: { xs: 1, md: 0 },
                   overflowX: "auto",
                   scrollbarWidth: "none",
-                  color: "#6b7280",
+                  color: "var(--grey)",
                   "&::-webkit-scrollbar": { display: "none" },
                 }}
               >
@@ -606,15 +799,15 @@ export default function MarketplaceStorefront() {
                       minWidth: "max-content",
                       px: { xs: 1.5, md: 0.75 },
                       py: { xs: 1, md: 0 },
-                      color: category === item ? "#202823" : "#6b7280",
-                      backgroundColor: category === item ? { xs: "#e9f2e8", md: "transparent" } : "transparent",
+                      color: category === item ? "var(--primary-strong)" : "var(--grey)",
+                      backgroundColor: category === item ? { xs: "rgba(0,155,119,.1)", md: "transparent" } : "transparent",
                       borderRadius: { xs: 2, md: 0 },
                       fontSize: { xs: 13, md: 14 },
                       fontWeight: category === item ? 700 : 500,
                       lineHeight: 1.4,
                       textTransform: "none",
                       whiteSpace: "nowrap",
-                      "&:hover": { backgroundColor: category === item ? { xs: "#dfece2", md: "transparent" } : "transparent" },
+                      "&:hover": { backgroundColor: category === item ? { xs: "rgba(0,155,119,.14)", md: "transparent" } : "transparent" },
                     }}
                   >
                     {item}
@@ -625,18 +818,27 @@ export default function MarketplaceStorefront() {
 
             {error ? <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert> : null}
             {loading ? (
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4" aria-label="Loading products">
+              <Box
+                role="status"
+                aria-label="Loading products"
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" },
+                  gap: { xs: 1.5, md: 2.5 },
+                }}
+              >
                 {Array.from({ length: 8 }, (_, index) => (
-                  <div key={index} className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
-                    <div className="aspect-[4/3] animate-pulse bg-neutral-200" />
-                    <div className="space-y-3 p-5">
-                      <div className="h-3 w-20 animate-pulse rounded bg-neutral-200" />
-                      <div className="h-5 w-4/5 animate-pulse rounded bg-neutral-200" />
-                      <div className="h-4 w-1/3 animate-pulse rounded bg-neutral-200" />
-                    </div>
-                  </div>
+                  <Card key={index} sx={{ overflow: "hidden", border: "1px solid var(--border)", borderRadius: 2.5 }}>
+                    <Skeleton variant="rectangular" animation="wave" sx={{ aspectRatio: "1 / 1" }} />
+                    <Box sx={{ p: 2 }}>
+                      <Skeleton width="45%" />
+                      <Skeleton width="85%" height={28} />
+                      <Skeleton width="60%" />
+                      <Skeleton variant="rounded" height={40} sx={{ mt: 1.5 }} />
+                    </Box>
+                  </Card>
                 ))}
-              </div>
+              </Box>
             ) : null}
             {!loading && !error && visibleProducts.length === 0 ? (
               <Box
@@ -644,12 +846,12 @@ export default function MarketplaceStorefront() {
                   py: { xs: 7, md: 10 },
                   px: 3,
                   textAlign: "center",
-                  borderTop: "1px solid #dfe4dc",
-                  borderBottom: "1px solid #dfe4dc",
+                  borderTop: "1px solid var(--border)",
+                  borderBottom: "1px solid var(--border)",
                 }}
               >
-                <StorefrontOutlinedIcon sx={{ color: "#bf5538", fontSize: 42, mb: 1 }} />
-                <Typography variant="h5" sx={{ color: "#203c35", fontWeight: 700 }}>
+                <StorefrontOutlinedIcon sx={{ color: "var(--primary)", fontSize: 42, mb: 1 }} />
+                <Typography variant="h5" sx={{ color: "var(--navy)", fontWeight: 700 }}>
                   {products.length === 0 ? "The first finds are on their way." : "No matches this time."}
                 </Typography>
                 <Typography color="text.secondary" sx={{ maxWidth: 460, mx: "auto", mt: 1, mb: 2.5 }}>
@@ -662,12 +864,12 @@ export default function MarketplaceStorefront() {
                     component={Link}
                     href="/vendor/register"
                     endIcon={<ArrowForwardIcon />}
-                    sx={{ color: "#bf5538", fontWeight: 700 }}
+                    sx={{ color: "var(--primary-strong)", fontWeight: 700 }}
                   >
                     Open your shop
                   </Button>
                 ) : (
-                  <Button onClick={() => { setSearch(""); setCategory("All products"); }} sx={{ color: "#bf5538" }}>
+                  <Button onClick={clearFilters} sx={{ color: "var(--primary-strong)" }}>
                     Clear filters
                   </Button>
                 )}
@@ -680,7 +882,7 @@ export default function MarketplaceStorefront() {
                   component={Link}
                   href="/marketplace"
                   variant="outlined"
-                  sx={{ borderColor: "#203c35", color: "#203c35", px: 3 }}
+                  sx={{ borderColor: "var(--primary-strong)", color: "var(--primary-strong)", px: 3 }}
                 >
                   View All
                 </Button>
@@ -700,10 +902,10 @@ export default function MarketplaceStorefront() {
                   <Box component="section" key={group.name || "featured-products"} aria-label={group.name || "Featured products"}>
                   {group.name ? (
                     <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ mb: 2 }}>
-                      <Typography component="h3" sx={{ color: "#192f3b", fontSize: { xs: 21, md: 25 }, fontWeight: 800, letterSpacing: "-0.02em" }}>
+                      <Typography component="h2" sx={{ color: "var(--navy)", fontSize: { xs: 21, md: 25 }, fontWeight: 800, letterSpacing: "-0.02em" }}>
                         {group.name}
                       </Typography>
-                      <Typography variant="body2" sx={{ color: "#687479" }}>
+                      <Typography variant="body2" sx={{ color: "var(--grey)" }}>
                         {group.products.length} {group.products.length === 1 ? "product" : "products"}
                       </Typography>
                     </Stack>
@@ -720,25 +922,33 @@ export default function MarketplaceStorefront() {
                   <Card
                     sx={{
                       height: "100%",
-                      border: "1px solid #e3e7e1",
-                      borderRadius: { xs: 2, md: 1 },
-                      boxShadow: "none",
+                      border: "1px solid var(--border)",
+                      borderRadius: 2.5,
+                      boxShadow: "0 3px 14px rgba(16,42,67,.04)",
                       display: "flex",
                       flexDirection: "column",
-                      background: "#fff",
+                      background: "var(--surface)",
+                      transition: "transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease",
+                      "&:hover": {
+                        transform: "translateY(-3px)",
+                        borderColor: "rgba(0,155,119,.4)",
+                        boxShadow: "0 12px 28px rgba(16,42,67,.1)",
+                      },
                     }}
                   >
-                    <Box sx={{ position: "relative", overflow: "hidden", aspectRatio: "1 / 1", backgroundColor: "#f7f9f8" }}>
+                    <Box sx={{ position: "relative", overflow: "hidden", aspectRatio: "1 / 1", backgroundColor: "#f0f3f6" }}>
                       {product.image ? (
                         <Box
                           component="img"
                           src={product.image}
                           alt={product.name}
-                          sx={{ width: "100%", height: "100%", p: 1.25, objectFit: "contain", background: "#f7f9f8" }}
+                          loading="lazy"
+                          decoding="async"
+                          sx={{ width: "100%", height: "100%", p: 1.25, objectFit: "contain", background: "#f0f3f6" }}
                         />
                       ) : (
-                        <Box sx={{ width: "100%", height: "100%", background: "#edf0eb", display: "grid", placeItems: "center" }}>
-                          <StorefrontOutlinedIcon sx={{ fontSize: 44, color: "#9ca99f" }} />
+                        <Box sx={{ width: "100%", height: "100%", background: "#e8edf2", display: "grid", placeItems: "center" }}>
+                          <StorefrontOutlinedIcon sx={{ fontSize: 44, color: "#8a9aaa" }} />
                         </Box>
                       )}
                       <IconButton
@@ -753,11 +963,11 @@ export default function MarketplaceStorefront() {
                           width: 34,
                           height: 34,
                           backgroundColor: "rgba(255,255,255,.94)",
-                          color: likedProducts.includes(product.id) ? "#e63f5f" : "#7b8980",
+                          color: likedProducts.includes(product.id) ? "#d92d55" : "var(--grey)",
                           boxShadow: "0 4px 12px rgba(0,0,0,.09)",
                           "&:hover": {
                             backgroundColor: "#fff",
-                            color: likedProducts.includes(product.id) ? "#d82e52" : "#1f9c72",
+                            color: likedProducts.includes(product.id) ? "#d92d55" : "var(--primary)",
                             transform: "scale(1.06)",
                           },
                         }}
@@ -767,18 +977,18 @@ export default function MarketplaceStorefront() {
                     </Box>
                     <CardContent sx={{ display: "flex", flexDirection: "column", gap: 1, flex: 1, p: { xs: 1.5, md: 2.25 } }}>
                       <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
-                        <Typography variant="caption" sx={{ color: "#087c91", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <Typography variant="caption" sx={{ color: "var(--primary-strong)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {product.category || "Shop find"}
                         </Typography>
-                        <Typography variant="body1" sx={{ color: "#123d4b", fontWeight: 850, whiteSpace: "nowrap" }}>
+                        <Typography variant="body1" sx={{ color: "var(--navy)", fontWeight: 800, whiteSpace: "nowrap" }}>
                           {currency.format(product.price)}
                         </Typography>
                       </Stack>
-                      <Typography variant="subtitle1" sx={{ color: "#23343d", fontWeight: 750, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                      <Typography component="h3" variant="subtitle1" sx={{ color: "var(--color)", fontWeight: 700, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
                         {product.name}
                       </Typography>
-                      <Typography variant="caption" sx={{ color: "#64736a", lineHeight: 1.35 }}>
-                        {product.storeName} · {product.stock} available
+                      <Typography variant="caption" sx={{ color: "var(--grey)", lineHeight: 1.35 }}>
+                        {product.storeName} · {product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}
                       </Typography>
                       <Button
                         onClick={() => addToCart(product)}
@@ -788,13 +998,13 @@ export default function MarketplaceStorefront() {
                         sx={{
                           mt: 0.5,
                           minHeight: { xs: 44, md: 42 },
-                          background: "#00a57a",
+                          background: "var(--primary-strong)",
                           color: "#fff",
                           fontWeight: 700,
                           boxShadow: "none",
                           textTransform: "none",
                           borderRadius: 2,
-                          "&:hover": { background: "#008d68", boxShadow: "none" },
+                          "&:hover": { background: "#006b53", boxShadow: "none" },
                         }}
                       >
                         {product.stock < 1 ? "Out of stock" : "Add to bag"}
@@ -811,37 +1021,6 @@ export default function MarketplaceStorefront() {
           </Box>
         </Container>
         {!isFullCatalog ? <ValueProposition /> : null}
-        <Button
-          onClick={() => setCartOpen(true)}
-          aria-label={`Open shopping bag, ${cartCount} items`}
-          sx={{
-            position: "fixed",
-            right: { xs: 12, sm: 24 },
-            bottom: { xs: 12, sm: 24 },
-            zIndex: 1200,
-            width: { xs: 48, sm: 48, md: 104 },
-            height: { xs: 48, sm: 48 },
-            minWidth: { xs: 48, sm: 48, md: 104 },
-            minHeight: 48,
-            display: { xs: "none", sm: "flex" },
-            alignItems: "center",
-            justifyContent: "center",
-            border: "1px solid #e5e9e7",
-            borderRadius: 2,
-            backgroundColor: "#fff",
-            color: "#078b68",
-            boxShadow: "0 8px 28px #15251c18",
-            textTransform: "none",
-            "&:hover": { backgroundColor: "#fff", boxShadow: "0 10px 32px #15251c24", transform: "translateY(-2px)" },
-          }}
-        >
-          <Stack direction="row" alignItems="center" spacing={1}>
-            <Badge badgeContent={cartCount} color="error" overlap="circular" sx={{ "& .MuiBadge-badge": { fontWeight: 800, minWidth: 21, height: 21 } }}>
-              <ShoppingBagOutlinedIcon sx={{ fontSize: 26 }} />
-            </Badge>
-            <Box component="span" sx={{ display: { xs: "none", md: "inline" }, fontWeight: 750, fontSize: 13 }}>Bag</Box>
-          </Stack>
-        </Button>
       </Box>
 
       <Box
@@ -863,27 +1042,28 @@ export default function MarketplaceStorefront() {
           pb: "env(safe-area-inset-bottom)",
         }}
       >
-        <Link href="/" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 0.5, color: "#738078", textDecoration: "none" }}>
+        <Link href="/" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 0.5, color: "var(--grey)", textDecoration: "none" }}>
           <HomeOutlinedIcon sx={{ fontSize: 22 }} />
           <Typography sx={{ fontSize: 10, fontWeight: 650 }}>Home</Typography>
         </Link>
-        <Link href="/marketplace" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 0.5, color: "#203c35", textDecoration: "none" }}>
+        <Link href="/marketplace" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 0.5, color: "var(--primary-strong)", textDecoration: "none" }}>
           <StorefrontOutlinedIcon sx={{ fontSize: 22 }} />
           <Typography sx={{ fontSize: 10, fontWeight: 650 }}>Shop</Typography>
         </Link>
-        <Link href="/vendor/login" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 0.5, color: "#738078", textDecoration: "none" }}>
+        <Link href="/track-order" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 0.5, color: "var(--grey)", textDecoration: "none" }}>
+          <LocalShippingOutlinedIcon sx={{ fontSize: 22 }} />
+          <Typography sx={{ fontSize: 10, fontWeight: 650 }}>Track</Typography>
+        </Link>
+        <Link href="/vendor/login" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 0.5, color: "var(--grey)", textDecoration: "none" }}>
           <PersonOutlineIcon sx={{ fontSize: 22 }} />
           <Typography sx={{ fontSize: 10, fontWeight: 650 }}>Vendor</Typography>
         </Link>
-        <Button onClick={() => setCartOpen(true)} startIcon={<Badge badgeContent={cartCount} color="error" overlap="circular"><ShoppingBagOutlinedIcon sx={{ fontSize: 21 }} /></Badge>} sx={{ color: "#203c35", p: 0, minWidth: 0, textTransform: "none", "&:hover": { background: "transparent" } }}>
-          <Typography sx={{ fontSize: 10, fontWeight: 750 }}>Bag · {cartCount}</Typography>
-        </Button>
       </Box>
 
       <Drawer anchor="right" open={cartOpen} onClose={() => setCartOpen(false)}>
-        <Box sx={{ width: { xs: "100vw", sm: 420 }, p: 3 }}>
+        <Box sx={{ width: { xs: "100vw", sm: 420 }, height: "100%", overflowY: "auto", p: { xs: 2, sm: 3 }, backgroundColor: "var(--surface)" }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
-            <Typography variant="h5" sx={{ color: "#203c35", fontWeight: 700 }}>Your bag ({cartCount})</Typography>
+            <Typography variant="h5" sx={{ color: "var(--navy)", fontWeight: 750 }}>Your bag ({cartCount})</Typography>
             <IconButton onClick={() => setCartOpen(false)} aria-label="Close bag">×</IconButton>
           </Stack>
           {cart.length === 0 ? (
@@ -891,7 +1071,7 @@ export default function MarketplaceStorefront() {
           ) : (
             <Stack spacing={2}>
               {cart.map(({ product, quantity }) => (
-                <Box key={product.id} sx={{ py: 2, borderBottom: "1px solid #e3e7e1" }}>
+                <Box key={product.id} sx={{ py: 2, borderBottom: "1px solid var(--border)" }}>
                   <Stack direction="row" justifyContent="space-between" spacing={2}>
                     <Box>
                       <Typography sx={{ fontWeight: 700 }}>{product.name}</Typography>
@@ -938,7 +1118,7 @@ export default function MarketplaceStorefront() {
                 variant="contained"
                 onClick={beginCheckout}
                 disabled={checkoutLoading || cart.length === 0 || !checkoutName.trim() || !checkoutEmail.trim() || !checkoutPhone.trim() || !checkoutAddress.trim()}
-                sx={{ background: "#203c35", py: 1.25, "&:hover": { background: "#172e28" } }}
+                sx={{ background: "var(--primary-strong)", py: 1.25, "&:hover": { background: "#006b53" } }}
               >
                 {checkoutLoading ? "Starting secure checkout…" : `Continue to payment · ${currency.format(cartTotal)}`}
               </Button>

@@ -77,6 +77,12 @@ export default function MarketplaceChatWidget() {
     }
   }, [messages, open]);
 
+  useEffect(() => {
+    const openSupport = () => setOpen(true);
+    window.addEventListener("cloudfund-open-support", openSupport);
+    return () => window.removeEventListener("cloudfund-open-support", openSupport);
+  }, []);
+
   const sendMessage = (value: string) => {
     const question = value.trim();
     if (!question) return;
